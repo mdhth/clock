@@ -3,9 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#000000">
   <title>Clock</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@200&display=swap">
   <style>
+    html { background: #000; }
     body {
       margin: 0;
       height: 100vh;
@@ -21,17 +25,24 @@
     }
     #clock {
       display: flex;
-      align-items: baseline;          /* 文字の下の線をそろえる */
-      font-size: min(20vw, 36vh);     /* 時刻の大きさ */
+      align-items: baseline;
+      font-size: min(25vw, 48vh);     /* 時刻の大きさ */
       line-height: 1;
-      transition: transform 3s;       /* ゆっくり動かす */
+      transition: transform 3s;
     }
     #sec {
-      font-size: 0.32em;              /* 秒の大きさ */
+      font-size: 0.32em;
       margin-left: 0.5em;
       min-width: 2ch;
       position: relative;
-      top: 0.15em;                    /* 秒を少し下げる */
+      top: 0.15em;
+    }
+    #hint {
+      position: fixed;
+      bottom: 24px;
+      font-size: 14px;
+      letter-spacing: 0.3em;
+      opacity: 0.4;
     }
   </style>
 </head>
@@ -40,6 +51,7 @@
     <span id="time"></span>
     <span id="sec"></span>
   </div>
+  <div id="hint">TAP</div>
 
   <script>
     let lastMinute = -1;
@@ -50,7 +62,7 @@
       document.getElementById("time").textContent = now.getHours() + ":" + two(m);
       document.getElementById("sec").textContent = two(now.getSeconds());
 
-      if (m !== lastMinute) {         // 分が変わったら少し移動
+      if (m !== lastMinute) {
         lastMinute = m;
         const x = Math.round(Math.random() * 24 - 12);
         const y = Math.round(Math.random() * 24 - 12);
@@ -60,6 +72,25 @@
     }
     tick();
     setInterval(tick, 200);
+
+    // 画面を消さない機能
+    const hint = document.getElementById("hint");
+    let lock = null;
+    async function keepAwake() {
+      if (lock && !lock.released) return;
+      try {
+        lock = await navigator.wakeLock.request("screen");
+        hint.hidden = true;
+        lock.addEventListener("release", () => { hint.hidden = false; });
+      } catch (e) {
+        hint.hidden = false;
+      }
+    }
+    keepAwake();
+    document.addEventListener("click", keepAwake);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") keepAwake();
+    });
   </script>
 </body>
 </html>
