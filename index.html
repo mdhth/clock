@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Clock</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@200&display=swap">
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+      color: #a8a6a0;
+      font-family: "Barlow Condensed", "Helvetica Neue", sans-serif;
+      font-weight: 200;
+      font-variant-numeric: tabular-nums;
+    }
+    #clock {
+      display: flex;
+      align-items: baseline;          /* 文字の下の線をそろえる */
+      font-size: min(20vw, 36vh);     /* 時刻の大きさ */
+      line-height: 1;
+      transition: transform 3s;       /* ゆっくり動かす */
+    }
+    #sec {
+      font-size: 0.32em;              /* 秒の大きさ */
+      margin-left: 0.5em;
+      min-width: 2ch;
+      position: relative;
+      top: 0.15em;                    /* 秒を少し下げる */
+    }
+  </style>
+</head>
+<body>
+  <div id="clock">
+    <span id="time"></span>
+    <span id="sec"></span>
+  </div>
+
+  <script>
+    let lastMinute = -1;
+    function tick() {
+      const now = new Date();
+      const two = n => String(n).padStart(2, "0");
+      const m = now.getMinutes();
+      document.getElementById("time").textContent = now.getHours() + ":" + two(m);
+      document.getElementById("sec").textContent = two(now.getSeconds());
+
+      if (m !== lastMinute) {         // 分が変わったら少し移動
+        lastMinute = m;
+        const x = Math.round(Math.random() * 24 - 12);
+        const y = Math.round(Math.random() * 24 - 12);
+        document.getElementById("clock").style.transform =
+          "translate(" + x + "px," + y + "px)";
+      }
+    }
+    tick();
+    setInterval(tick, 200);
+  </script>
+</body>
+</html>
