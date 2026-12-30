@@ -7,7 +7,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="theme-color" content="#000000">
   <title>Clock</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@200&display=swap">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300&display=swap" rel="stylesheet">
   <style>
     html { background: #000; }
     body {
@@ -18,24 +20,25 @@
       justify-content: center;
       align-items: center;
       background: #000;
-      color: #a8a6a0;
-      font-family: "Barlow Condensed", "Helvetica Neue", sans-serif;
+      color: #b8b6b0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", sans-serif;
       font-weight: 200;
       font-variant-numeric: tabular-nums;
     }
     #clock {
       display: flex;
       align-items: baseline;
-      font-size: min(25vw, 48vh);     /* 時刻の大きさ */
+      font-size: min(18vw, 38vh);     /* 時刻の大きさ（通常幅フォント向けに調整） */
       line-height: 1;
+      letter-spacing: -0.02em;
       transition: transform 3s;
     }
     #sec {
       font-size: 0.32em;
-      margin-left: 0.5em;
+      margin-left: 0.45em;
       min-width: 2ch;
       position: relative;
-      top: 0.15em;
+      top: 0.12em;
     }
     #hint {
       position: fixed;
@@ -62,35 +65,66 @@
       document.getElementById("time").textContent = now.getHours() + ":" + two(m);
       document.getElementById("sec").textContent = two(now.getSeconds());
 
-      if (m !== lastMinute) {
-        lastMinute = m;
-        const x = Math.round(Math.random() * 24 - 12);
-        const y = Math.round(Math.random() * 24 - 12);
-        document.getElementById("clock").style.transform =
-          "translate(" + x + "px," + y + "px)";
-      }
     }
     tick();
-    setInterval(tick, 200);
+    setInterval(tick, 1000);
 
-    // 画面を消さない機能
-    const hint = document.getElementById("hint");
-    let lock = null;
-    async function keepAwake() {
-      if (lock && !lock.released) return;
-      try {
-        lock = await navigator.wakeLock.request("screen");
-        hint.hidden = true;
-        lock.addEventListener("release", () => { hint.hidden = false; });
-      } catch (e) {
-        hint.hidden = false;
-      }
-    }
-    keepAwake();
-    document.addEventListener("click", keepAwake);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") keepAwake();
+// 画面を消さない機能
+const hint = document.getElementById("hint");
+let lock = null;
+
+async function keepAwake() {
+  if (!("wakeLock" in navigator)) {
+    hint.hidden = false;
+    return;
+  }
+
+  if (lock && !lock.released) return;
+
+  try {
+    lock = await navigator.wakeLock.request("screen");
+    hint.hidden = true;
+
+    lock.addEventListener("release", () => {
+      lock = null;
+      hint.hidden = false;
     });
+  } catch (e) {
+    lock = null;
+    hint.hidden = false;
+  }
+}
+
+document.addEventListener("click", keepAwake);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && lock === null) {
+    keepAwake();
+  }
+});
+// 焼き付き軽減のための微小な位置移動
+const clock = document.getElementById("clock");
+
+const positions = [
+  [0, 0],
+  [2, 0],
+  [2, 2],
+  [0, 2],
+  [-2, 2],
+  [-2, 0],
+  [-2, -2],
+  [0, -2]
+];
+
+let positionIndex = 0;
+
+setInterval(() => {
+  positionIndex = (positionIndex + 1) % positions.length;
+
+  const [x, y] = positions[positionIndex];
+
+  clock.style.transform = `translate(${x}px, ${y}px)`;
+}, 3 * 60 * 60 * 1000);
   </script>
 </body>
 </html>
